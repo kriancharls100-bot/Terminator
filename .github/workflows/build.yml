@@ -35,6 +35,9 @@ jobs:
           fi
           echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
 
+      - name: Apply NeoForge 1.21.1 source fixes
+        run: python3 patches/fix_sources.py "$PROJECT_DIR"
+
       - name: Build with Gradle
         working-directory: ${{ env.PROJECT_DIR }}
         run: |
