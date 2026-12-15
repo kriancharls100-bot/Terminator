@@ -1,0 +1,56 @@
+name: Build Terminator Mod
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'manhunt_rerminator.zip'
+      - '.github/workflows/build.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Extract mod source
+        run: |
+          unzip -q manhunt_rerminator.zip -d extracted
+          PROJECT_DIR="$(find extracted -type f \( -name gradlew -o -name build.gradle -o -name build.gradle.kts \) -printf '%h\n' | head -n 1)"
+          if [ -z "$PROJECT_DIR" ]; then
+            echo "No Gradle project (gradlew/build.gradle/build.gradle.kts) found in the uploaded ZIP."
+            find extracted -maxdepth 4 -type f | head -200
+            exit 1
+          fi
+          echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
+
+      - name: Build with Gradle
+        working-directory: ${{ env.PROJECT_DIR }}
+        run: |
+          if [ -f ./gradlew ]; then
+            chmod +x ./gradlew
+            ./gradlew --no-daemon build
+          else
+            gradle --no-daemon build
+          fi
+
+      - name: Upload build outputs
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: terminator-mod-build
+          path: |
+            ${{ env.PROJECT_DIR }}/build/libs/*.jar
+          if-no-files-found: error
+          retention-days: 14
